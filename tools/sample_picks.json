@@ -1,0 +1,12 @@
+{
+ "note": "Sample clips: 30 s windows of public-domain NASA videos of the SpaceX Demo-2 mission (30-31 May 2020). start: seconds into the source; 'speech' picks the window with the most captioned speech after 'after'.",
+ "clips": [
+  {"slug": "suit-up", "nasa_id": "KSC-20200530-MH-AJW02-0001-SpaceX_Demo-2_Suit_Up_Crew_Quarters_720", "start": 20},
+  {"slug": "walkout", "nasa_id": "KSC-20200530-MH-AJW02-0003-SpaceX_Demo-2_Walkout_Hallway_and_C7_Exit_4K", "start": 40},
+  {"slug": "convoy", "nasa_id": "KSC-20200530-MH-AJW02-0005-SpaceX_Demo-2_Astronaut_Tracking_Convoy_720", "start": 30},
+  {"slug": "launch", "nasa_id": "KSC-20200530-MH-AJW01-0001-SpaceX_Demo-2_Isolated_Launch_Views-3250046", "start": 70},
+  {"slug": "dragon-tour", "nasa_id": "Dragon Downlink", "start": "speech", "after": 30},
+  {"slug": "second-downlink", "nasa_id": "Second Dragon Downlink", "start": "speech", "after": 20},
+  {"slug": "welcome", "nasa_id": "SpaceXCrew Dragon Hatch Opening and Crew Welcoming Event aboard the International Space Station", "start": "speech", "after": 600}
+ ]
+}

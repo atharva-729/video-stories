@@ -29,10 +29,19 @@ Find 5–10 freely licensed short videos: NASA (public domain) and Wikimedia Com
 
 **Checkpoint:** videos on disk with credits, at least one with clear speech.
 
+**Status (15 Dec 2026): done.** `python tools/fetch_sample.py` cuts seven 30 s windows from NASA's public-domain videos of the SpaceX Demo-2 mission (30–31 May 2020): suit-up, walkout, convoy, launch, two downlinks from inside Crew Dragon and the welcome on the space station. ffmpeg seeks over HTTP, so only the windows are downloaded (about 90 MB). Each is re-encoded like a phone records (1080p or 720p H.264, AAC, a keyframe every 2 s), dated with NASA's day, and saved with `credits.json`. The three speech clips come with NASA's own captions for the same window (`.srt`), the ground truth for Phase 4. `--formats` also writes the first clip as HEVC `.mov` (iPhone-style), HEVC `.mp4`, VP9, AV1 and Theora, to test decoding. `tools/fetch_models.py` puts the CLIP and Whisper weights in `models/` for offline local runs (the page falls back to the Hugging Face hub).
+
 ### Phase 1: frames out
 A page where you choose videos and see their frames in a contact sheet with the scene cuts marked. Print how long it took.
 
 **Checkpoint:** five 30-second clips → frames in under 20 s on this laptop. Note which formats fail. iPhone HEVC `.mov` may not decode in every browser on Windows; if so, say so on the page.
+
+**Status (15 Dec 2026): done** (`frames.js`, `tests/check_frames.py`).
+- **Speed:** five 30 s clips → 150 frames in **5.0–5.5 s**; all seven → 210 frames in 6.8–7.3 s (headless Edge, 4 videos at a time). Seeking a `<video>` is fast enough; WebCodecs is not needed. Playing muted at 16× and grabbing frames as they pass (`?mode=play`) is ~15% faster (4.5–5.2 s) but lands on less exact times, so seeking stays the default.
+- **Formats** (Edge and Chrome on this laptop, headless and headed): H.264, VP9 and AV1 decode. **HEVC fails** in both, `.mov` and `.mp4`, even though Edge's `isTypeSupported` says yes. The page therefore decodes a tiny embedded HEVC clip at load, and says so when it fails, with what to do (HEVC Video Extensions, or "Most Compatible" on the iPhone). Theora `.ogv` fails too (Chromium dropped it).
+- **Scene cuts:** a jump in the colour histogram between neighbouring frames (the small grey picture alone flagged a tracking shot of a moving car as six cuts). On the samples every marked cut is a real one; dark frames, fades and blank cards are marked and skipped.
+- **Dates:** read from the file's own boxes (`mvhd`, or the iPhone's `com.apple.quicktime.creationdate`), else the file name, else the file's date. A creation time of exactly 00:00:00 UTC is read as "the day only" (what the samples carry, since NASA gives no hour).
+- Long videos are read at most 90 frames each (sparser than 1 a second past 90 s).
 
 ### Phase 2: pick the moments
 CLIP scores + diversity + sharpness → 10–15 frames across all the clips, in the order they were filmed (file dates, then time within the clip).
