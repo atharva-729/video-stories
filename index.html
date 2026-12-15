@@ -71,6 +71,10 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}button:disa
 .fr .n{position:absolute;right:3px;top:2px;font:700 10px Inter;color:#fff;background:var(--acc);border-radius:9px;padding:0 5px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}.acts .go{background:var(--acc);border-color:var(--acc);color:#fff}
 .rs{font-size:13.5px;color:var(--mute);margin:6px 0 0}.rs:empty{display:none}
+.said{display:grid;gap:14px}.said h3{font:600 14px Inter;margin:0 0 4px}.said h3 small{font-weight:400;color:var(--mute)}
+.said ol{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:14px}.said li{display:grid;grid-template-columns:86px 1fr;gap:8px}.said li time{font:500 12.5px Inter;color:var(--mute);font-variant-numeric:tabular-nums;padding-top:2px}
+.said li.unsure span{color:var(--mute);text-decoration:underline dotted}.said li.used span{background:#4dabf733;border-radius:4px;box-shadow:0 0 0 2px #4dabf733}.said p{margin:0;font-size:13.5px;color:var(--mute)}
+.wm{display:inline-flex;gap:4px;align-items:center;font-size:13.5px;color:var(--mute);flex-wrap:wrap}.wm button{min-height:34px;padding:0 13px;font-size:13.5px}.wm button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .foot{border-top:1px solid var(--line);padding-top:18px;margin-top:20px;font-size:14px;color:var(--mute);display:grid;gap:10px}.foot p{margin:0;max-width:85ch}.foot b{color:var(--ink)}.foot a{color:inherit}
 .cred ol{padding-left:22px;margin:8px 0}.cred summary{cursor:pointer}
 @media(max-width:820px){.wrap{--pw:min(100%,calc((100svh - 2 * var(--pad) - 120px) * 9 / 16));grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "player" "main" "foot";grid-template-rows:none}
@@ -114,9 +118,14 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}button:disa
       <div class="picks" id="picks"></div>
       <div class="acts"><button type="button" class="go" id="dl">Download frames (.zip)</button><button type="button" id="dldir" hidden>Save frames to a folder</button></div>
       <p class="rs" id="dls">Full-size JPEGs named in the order they were filmed. Drop them into <a href="https://atharva-729.github.io/archive-stories/" target="_blank" rel="noopener">Archive Stories</a> and it makes a story from them.</p>
+      <h2>What was said</h2>
+      <p class="sub">Written down on this device by a speech model (Whisper), with the time in each video. Quotes on the frames are the words as said, nothing reworded.</p>
+      <p class="wm" id="wm"><span>Speech model:</span><button type="button" data-w="base" aria-pressed="true">Whisper base (better)</button><button type="button" data-w="tiny" aria-pressed="false">Whisper tiny (faster)</button><small>The other one checks it: words are quoted only where both wrote the same.</small></p>
+      <p class="timing" id="saidt"></p>
+      <div class="said" id="said"></div>
       <h2>Every frame</h2>
       <p class="sub">About one frame a second from each video, in the order they were filmed.</p>
-      <div class="legend"><span class="lp">picked</span><span class="lc">a scene cut just before this frame</span><span class="lf">dark, blank or a fade (skipped)</span></div>
+      <div class="legend"><span class="lp">picked</span><span class="lt">someone is talking</span><span class="lc">a scene cut just before this frame</span><span class="lf">dark, blank or a fade (skipped)</span></div>
       <p class="timing" id="timing"></p>
       <div id="sheet"></div>
     </section>
@@ -130,6 +139,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}button:disa
 
 <script src="frames.js"></script>
 <script src="picks.js"></script>
+<script src="listen.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -145,7 +155,7 @@ const dayFmt=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'
 const dateLabel=d=>!d||!d.t?'':d.dayOnly?dayFmtU.format(d.t):`${dayFmt.format(d.t)}, ${hourFmt.format(d.t)}`;
 const SRC={apple:'from the phone',mp4:'from the video file',name:'from the file name',file:'file date (may be when it was copied)'};
 
-let CLIPS=[],CREDITS=[],READING=0,PICKS=[],LOOK=null;
+let CLIPS=[],CREDITS=[],READING=0,PICKS=[],LOOK=null,HEARD=null,WMODEL=Q.get('whisper')||'base';
 
 /* ---- what this browser decodes ---- */
 Frames.support().then(s=>{const y=k=>s[k]?'<b>✓</b>':'<b class="no">✗</b>';
@@ -186,15 +196,42 @@ async function readAll(files){
 
 /* ---- the picks: quick ones from pixel maths at once, then the on-device image model ---- */
 const keyOf=p=>`${p.ci}:${p.fi}`;
-function choose(){PICKS=Picks.choose(CLIPS,{talk:typeof talkAt==='function'?talkAt:null});showPicks()}
+/* where people talk (from the transcript): picks prefer it, every video with speech gets a pick inside it, and a pick there quotes it */
+const talkAt=(ci,t)=>!!Listen.talkAt(CLIPS[ci],t);
+const hasTalk=ci=>!!(CLIPS[ci].speech&&CLIPS[ci].speech.segs.some(s=>s.sure));
+/* a quote for a pick: the sentence being said at its moment, only if both speech models wrote those words */
+function quoteFor(p){const q=Listen.quote(p.clip,p.f.t);p.seg=Listen.talkAt(p.clip,p.f.t);p.q=q&&q.sure?q:null;p.quote=p.q?p.q.text:null}
+function choose(){PICKS=Picks.choose(CLIPS,{talk:talkAt,mustTalk:hasTalk,sureTalk:(ci,t)=>!!Listen.talkAt(CLIPS[ci],t,.5,true)});
+  PICKS.forEach(quoteFor);
+  showPicks();showSaid()}
 async function pickMoments(run){
   if(!CLIPS.some(c=>!c.error))return;
   choose();busy('Looking at the frames with the image model on this device…',0);
   try{LOOK=await Picks.look(CLIPS,(i,n,k)=>{if(run===READING)busy(k==='load'?'Loading the image model (about 85 MB the first time, then cached)…':`Looking at the frames on this device: ${i} of ${n}…`,n?i/n:0)})}
   catch(e){LOOK={error:String(e.message||e)};status('The image model did not load, so the picks use sharpness and colour only.',true)}
   if(run!==READING)return;
-  choose();busy(null);window.VS_LOOK=LOOK;document.dispatchEvent(new CustomEvent('vs:picks'));
+  choose();window.VS_LOOK=LOOK;document.dispatchEvent(new CustomEvent('vs:picks'));
+  if(Q.get('listen')!=='0')await listen(run);
+  busy(null);
 }
+/* ---- Phase 4: what was said ---- */
+async function listen(run){
+  HEARD=null;$('#saidt').textContent='';
+  try{HEARD=await Listen.run(CLIPS,{model:WMODEL,onp:(k,f,x)=>{if(run!==READING)return;busy(k==='load'?`Loading the speech model (Whisper ${WMODEL}${x?`, ${Math.round(x)} MB the first time`:''})…`:`Listening on this device${x?': '+x:''}…`,f)}})}
+  catch(e){HEARD={error:String(e.message||e)};status('The speech model did not load, so there is no transcript.',true)}
+  if(run!==READING)return;
+  choose();window.VS_HEARD=HEARD;document.dispatchEvent(new CustomEvent('vs:heard'));
+}
+function showSaid(){const box=$('#said');box.innerHTML='';const qs=PICKS.filter(p=>p.q),used=new Set(CLIPS.flatMap(c=>c.speech?c.speech.segs.filter(sg=>qs.some(p=>p.clip===c&&sg.a>=p.q.a-.01&&sg.b<=p.q.b+.01)):[]));let any=false;
+  CLIPS.forEach((c,ci)=>{if(c.error||!c.speech)return;const d=document.createElement('div'),h=document.createElement('h3');h.textContent=`${ci+1}. ${c.name} `;
+    const sm=document.createElement('small');sm.textContent=c.speech.error?`(${c.speech.error})`:c.speech.segs.length?`(${c.speech.segs.length} lines, ${(c.speech.ms/1000).toFixed(1)} s to write down)`:'(no speech found)';h.append(sm);d.append(h);
+    if(c.speech.segs.length){any=true;const ol=document.createElement('ol');c.speech.segs.forEach(sg=>{const li=document.createElement('li'),tm=document.createElement('time'),sp=document.createElement('span');tm.textContent=`${fmtT(sg.a)}–${fmtT(sg.b)}`;sp.textContent=sg.text;li.append(tm,sp);if(used.has(sg)){li.className='used';li.title='quoted on a picked frame'}else if(sg.sure===false){li.className='unsure';li.title=`the two speech models disagree here (${Math.round(sg.agree*100)}% the same words), so it is never quoted`}ol.append(li)});d.append(ol)}
+    box.append(d)});
+  if(HEARD&&!HEARD.error&&HEARD.ms)$('#saidt').innerHTML=`Listened to ${CLIPS.filter(c=>c.speech&&!c.speech.error).length} videos in ${(HEARD.ms/1000).toFixed(1)} s with Whisper ${HEARD.model}, checked by Whisper ${HEARD.check}<small>${(HEARD.load/1000).toFixed(1)} s of that loading the model; on this device, nothing uploaded. Highlighted lines are quoted on a picked frame; dotted ones are where the two models disagree, never quoted.</small>`;
+  $$('.fr').forEach(e=>{const [ci,fi]=e.dataset.k.split(':').map(Number),c=CLIPS[ci];e.classList.toggle('talk',!!(c&&c.frames[fi]&&Listen.talkAt(c,c.frames[fi].t,0)))});
+  if(!any&&HEARD&&!HEARD.error)box.innerHTML='<p>No speech found in these videos.</p>'}
+$('#wm').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.dataset.w===WMODEL||!CLIPS.length)return;WMODEL=b.dataset.w;$$('#wm button').forEach(x=>x.setAttribute('aria-pressed',x===b));await listen(READING);busy(null)});
+$$('#wm button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.w===WMODEL));
 function showPicks(){const box=$('#picks');box.innerHTML='';const sel=new Set(PICKS.map(keyOf));
   $$('.fr').forEach(e=>{const on=sel.has(e.dataset.k);e.classList.toggle('pick',on);const n=e.querySelector('.n');if(n)n.remove();
     if(on){const b=document.createElement('span');b.className='n';b.textContent=PICKS.findIndex(p=>keyOf(p)===e.dataset.k)+1;e.append(b)}});
@@ -207,8 +244,8 @@ function showPicks(){const box=$('#picks');box.innerHTML='';const sel=new Set(PI
   $('#picksub').textContent=`${PICKS.length} of ${CLIPS.reduce((a,c)=>a+c.frames.length,0)} frames, picked ${how} for how they look, how sharp they are and how different they are from each other, in the order they were filmed. Tap any frame below to add or drop it.`}
 /* tapping a frame in the sheet adds or drops it */
 $('#sheet').addEventListener('click',e=>{const fr=e.target.closest('.fr');if(!fr||!PICKS)return;const [ci,fi]=fr.dataset.k.split(':').map(Number),k=fr.dataset.k,i=PICKS.findIndex(p=>keyOf(p)===k);
-  if(i>=0)PICKS.splice(i,1);else{const c=CLIPS[ci];PICKS.push({ci,fi,clip:c,f:c.frames[fi],why:['your pick']});PICKS.sort((a,b)=>a.ci-b.ci||a.f.t-b.f.t)}
-  showPicks();document.dispatchEvent(new CustomEvent('vs:picks'))});
+  if(i>=0)PICKS.splice(i,1);else{const c=CLIPS[ci],f=c.frames[fi],p={ci,fi,clip:c,f,why:['your pick']};quoteFor(p);PICKS.push(p);PICKS.sort((a,b)=>a.ci-b.ci||a.f.t-b.f.t)}
+  showPicks();showSaid();document.dispatchEvent(new CustomEvent('vs:picks'))});
 
 /* ---- the contact sheet: every frame, cuts marked ---- */
 function sheet(){const box=$('#sheet');box.innerHTML='';

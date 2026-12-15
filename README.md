@@ -65,6 +65,13 @@ On-device Whisper; show the transcript with times. Use quotes as captions on the
 
 **Checkpoint:** a clip with speech gets a correct quoted caption on a frame from that moment.
 
+**Status (15 Dec 2026): done** (`listen.js`, `ml/whisper-worker.js`, `tests/check_listen.py`).
+- The sound is decoded by the browser itself at 16 kHz (`decodeAudioData` on an `OfflineAudioContext`), then Whisper (transformers.js, the same vendored runtime as CLIP) writes it down with segment times. Segments over silence ("Thank you."), bracketed noise ("[Music]") and repeats are dropped.
+- **Two models, and quotes only where they agree.** Under the rocket's roar both models write confident nonsense ("got to be bottomed dog"; tiny: "Ghost-based deck"; NASA's captioner: "Go NASA, go SpaceX, Godspeed Bob and Doug"). So base and tiny transcribe in parallel workers, and a sentence is quoted only if the other model wrote at least 75% of the same words in order. The rest shows as "unsure" (dotted) in the transcript and is never quoted.
+- **Captions:** a pick gets the sentence being said within 2.5 s of its moment, the words exactly as written down; a long one is cut at word boundaries (at the sentence end, or before an "and"), with "…" where it was cut. Every video with speech gets a pick inside its sure speech; frames during speech get a small bonus.
+- **Checked** on four sample clips: 8 picks carry quotes, all from their own moment, e.g. dragon tour 0:27 “So I think I was requested to do a back flip.”, welcome 0:21 “About half the cabinet was at the launch.”, liftoff 0:11 “…eight seven six five four three two one zero ignition lift off of the Falcon…”. Against NASA's own live captions (which lag and drop words), 72–94% of base's words match.
+- **Tiny or base?** Base, by default (README's open question): 30 s of audio takes base ~10–11 s and tiny ~5–7 s on one core, both models in parallel ~55–60 s for four clips. Tiny lost the first 17 s of the downlink and garbled the launch commentary; base got both. Indian English is not in the samples, so that part of the question stays open; the page has a tiny/base switch.
+
 ### Phase 5: live slides and one page
 Bring the archive-stories player in (copy `index.html`'s player and layouts) so it is one page, and let a slide play a short muted loop from the source video. For the reel, use the clip's own audio, or archive-stories' music.
 

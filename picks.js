@@ -100,7 +100,8 @@
       return sim(p) < (ml ? .93 : .9);
     };
     const take = p => { picks.push(p); cnt[p.ci]++; const k = p.ci + ':' + p.f.shot; perShot.set(k, (perShot.get(k) || 0) + 1) };
-    good.forEach(g => { const b = [...g].sort((a, b) => b.s - a.s)[0]; if (b && picks.length < K) { b.first = true; take(b) } });
+    // every video's best frame first; for a video where people talk, its best frame while someone is talking
+    good.forEach((g, ci) => { const tk = o.mustTalk && o.mustTalk(ci) ? g.filter(p => o.sureTalk(ci, p.f.t)) : [], b = [...(tk.length ? tk : g)].sort((a, b) => b.s - a.s)[0]; if (b && picks.length < K) { b.first = true; take(b) } });
     while (picks.length < K) {
       let best = null, bv = -1e9;
       for (const p of ok) { if (!allowed(p)) continue; const v = p.s - 4 * Math.max(0, sim(p) - (ml ? .82 : .75)); if (v > bv) { bv = v; best = p } }
