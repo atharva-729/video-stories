@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Build CLIP text embeddings</title></head>
+<body style="font:15px/1.5 system-ui;max-width:700px;margin:40px auto">
+<h1>Build ml/clip-text.json</h1>
+<p>Turns the prompts in <code>ml/prompts.json</code> into CLIP text embeddings, so the app itself only needs the vision model.
+Serve the repo root (<code>python -m http.server 8000</code>), open <code>/tools/build-clip-text.html</code>, wait, then save the download as <code>ml/clip-text.json</code>.</p>
+<p id="s">Loading the text model…</p>
+<script type="module">
+const s = document.querySelector('#s');
+const P = await (await fetch('../ml/prompts.json')).json();
+const texts = [...new Set(Object.entries(P).filter(([k]) => k !== 'note').flatMap(([, g]) => [...g.yes, ...g.no]))];
+const w = new Worker('../ml/ml-worker.js', { type: 'module' });
+w.onmessage = e => {
+  if (e.data.type === 'error') { s.textContent = 'Failed: ' + e.data.err; return }
+  const json = JSON.stringify({ model: 'Xenova/clip-vit-base-patch32', prompts: P, emb: e.data.out });
+  window.__clipText = json;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = 'clip-text.json'; a.textContent = 'Download clip-text.json';
+  s.textContent = `Done: ${texts.length} prompts. `; s.append(a);
+};
+w.postMessage({ type: 'text', texts });
+</script>
+</body>
+</html>

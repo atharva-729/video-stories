@@ -48,6 +48,11 @@ CLIP scores + diversity + sharpness → 10–15 frames across all the clips, in 
 
 **Checkpoint:** look at the picks next to all the frames. Would you have picked roughly these?
 
+**Status (15 Dec 2026): done** (`picks.js`, `ml/`, `vendor/transformers/` copied from archive-stories; `tests/check_picks.py`).
+- Each frame's score: CLIP's LAION aesthetic score (z-scored over all frames) + a zero-shot "worth showing" score (`ml/prompts.json`: a good photo against blurry, dark, text on screen, a TV graphic, the floor…) + sharpness **within its shot** (motion blur; across shots it rewarded busy broadcast graphics) + a bonus for a fresh shot just after a cut + a nudge for people. Greedy choice: every video's best frame first, then the best of the rest minus a penalty for looking like a pick already made; near-duplicates (CLIP similarity > .93), frames within 1.5 s of a pick and a third frame from one shot are skipped. 10–15 picks, in filmed order, each with its reasons on the page; tap any frame to add or drop it.
+- On the seven samples: 15 picks covering every clip (suit-up, walkout, convoy, liftoff, the cabin, the crew on the station), no fades, slates or picture-in-picture broadcast frames. Roughly what I would pick; the convoy gets only its aerial shot.
+- **Speed:** CLIP runs single-threaded per worker (a static host cannot enable WASM threads), ~0.8 s a frame, so it runs in up to 6 workers and only looks at frames that changed since the last look in the same shot (87 of 210 frames on the samples; a still shot shares its scores). 16–27 s including ~6–10 s to load the model. Quick picks from pixel maths show first.
+
 ### Phase 3: a story from them, no integration
 Simplest first: "Download frames" saves the picks as JPEGs named in time order. Drop them into archive-stories and it makes the story. Zero shared code needed.
 

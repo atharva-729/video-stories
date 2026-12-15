@@ -1,0 +1,11 @@
+{
+  "note": "Zero-shot prompts for CLIP ViT-B/32, for frames from phone videos. Edit here, then rebuild ml/clip-text.json with tools/build-clip-text.html.",
+  "worth": {
+    "yes": ["a beautiful photo", "a memorable moment", "a well composed photo", "a photo worth sharing", "a dramatic photo", "a photo of people smiling", "a clear sharp photo"],
+    "no": ["a blurry photo", "a motion blurred photo", "an out of focus photo", "a black screen", "a dark underexposed photo", "a washed out overexposed photo", "a screen with text on it", "a title card with words", "a photo of the floor", "a finger covering the camera lens", "a television graphic with captions"]
+  },
+  "people": {
+    "yes": ["a photo of a person", "a photo of people", "a close-up portrait of a person's face", "a group photo of friends", "a selfie"],
+    "no": ["a photo of a landscape with no people", "a photo of food on a table", "a photo of an animal", "a photo of a building", "a photo of an object", "a photo of a vehicle", "a photo of an empty room", "a photo of the sky"]
+  }
+}
