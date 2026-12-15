@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Stories</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23f9a825'/%3E%3Cstop offset='.5' stop-color='%23ee2a7b'/%3E%3Cstop offset='1' stop-color='%236228d7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='url(%23g)' stroke-width='4'/%3E%3Cpath d='M13 11l8 5-8 5z' fill='%23ee2a7b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@600&family=Inter:wght@400;500;600;700&family=Lora:ital@1&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a phone story you'd actually post, made from your own clips; calm studio around it
+   PICTURE: the 9:16 story player, then the frames it came from
+   COLOUR+TYPE: as archive-stories: warm paper / near-black, story-ring gradient accent; Anton titles, Caveat handwriting, Inter UI */
+:root{color-scheme:light dark;--bg:light-dark(#efebe5,#0f0e0e);--ink:light-dark(#171412,#f1ece6);--mute:light-dark(#675e55,#a49a90);--line:light-dark(#d9d1c6,#2c2827);--card:light-dark(#fff,#1a1818);--ring:linear-gradient(45deg,#f9a825,#ee2a7b,#6228d7);--acc:#ee2a7b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}button:disabled{opacity:.45;cursor:not-allowed}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{--pad:clamp(14px,2.4vw,32px);--pw:min(400px,calc((100svh - 2 * var(--pad) - 70px) * 9 / 16));max-width:1280px;margin:0 auto;padding:var(--pad) max(3vw,14px);display:grid;
+  grid-template-columns:var(--pw) minmax(0,1fr);grid-template-areas:"player head" "player main" "foot foot";grid-template-rows:auto 1fr auto;column-gap:clamp(20px,3.4vw,48px);row-gap:16px;align-items:start}
+.head{grid-area:head}.player{grid-area:player;position:sticky;top:var(--pad)}.main{grid-area:main}.foot{grid-area:foot}
+.brand{display:flex;align-items:center;gap:8px;font:600 13px Inter;color:var(--mute);margin:0 0 10px}.brand i{width:16px;height:16px;border-radius:50%;border:3px solid var(--acc);border-color:#f9a825 var(--acc) #6228d7 var(--acc)}
+.head h1{font:400 clamp(32px,4vw,52px)/1.02 Anton,Impact,sans-serif;margin:0;letter-spacing:.01em;text-wrap:balance}.head .lede{color:var(--mute);margin:10px 0 0;max-width:58ch}
+.wrap:not([data-stage=start]) .head h1,.wrap:not([data-stage=start]) .head .lede{display:none}
+#status{font-size:14px;color:var(--mute);margin:10px 0 0}#status.err{color:#d6336c}#status:empty{display:none}
+/* the phone */
+.screen{position:relative;width:var(--pw);margin:0 auto}
+.phone{position:relative;aspect-ratio:9/16;width:100%;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 30px 70px -35px #000;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.phone::after{content:'';position:absolute;left:0;right:0;top:0;height:96px;background:linear-gradient(#0000007a,#0000);z-index:3;pointer-events:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#fff9;font:500 14px/1.5 Inter;padding:30px}
+.empty b{display:block;font:400 34px/1.05 Anton,Impact,sans-serif;color:#fff;letter-spacing:.01em;margin-bottom:8px}
+.peek{position:absolute;inset:0;z-index:7;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;align-content:start;overflow:hidden;background:#000}.peek canvas{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;animation:pin .35s ease-out}
+@keyframes pin{from{opacity:0;transform:scale(.8)}}
+.busy{position:absolute;left:0;right:0;bottom:0;z-index:8;display:grid;justify-items:center;gap:10px;padding:60px 20px 26px;background:linear-gradient(#0000,#000d 45%);color:#fff;font:500 14px/1.4 Inter;text-align:center}
+.busy p{margin:0}.spin{width:30px;height:30px;border:3px solid #ffffff40;border-top-color:#fff;border-radius:50%;animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.pbar{width:80%;height:5px;background:#ffffff33;border-radius:3px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+/* start */
+.choose{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:24px 0 6px}
+.bigup{display:inline-flex;align-items:center;gap:10px;font:600 18px Inter;min-height:60px;padding:0 30px;border-radius:999px;background:var(--acc);color:#fff;cursor:pointer;box-shadow:0 12px 30px -12px var(--acc)}
+.bigup:focus-within{outline:3px solid var(--acc);outline-offset:3px}.bigup input,.relabel input{display:none}
+.hint{font-size:14px;color:var(--mute);margin:4px 0 0}
+.promise{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:10px;max-width:60ch}.promise li{display:flex;gap:10px;align-items:baseline;font-size:15px}.promise li::before{content:'✓';font-weight:700;color:var(--acc)}
+.samples{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:24px 0 0}.samples button{min-height:40px}
+.support{font-size:13px;color:var(--mute);margin:18px 0 0;max-width:70ch}.support b{color:var(--ink);font-weight:600}.support .no{color:#d6336c}
+/* sections */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.main h2{font:400 24px/1.1 Anton,Impact,sans-serif;letter-spacing:.01em;margin:26px 0 8px}.main h2:first-child{margin-top:0}
+.sub{font-size:14px;color:var(--mute);margin:0 0 12px;max-width:80ch}
+.have{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.have .what{flex:1 1 200px;line-height:1.35}.have .what b{display:block}.have .what small{color:var(--mute);font-size:13px}
+.relabel{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);font:600 14px Inter;cursor:pointer;background:var(--bg)}
+.timing{font:600 14px Inter;margin:10px 0 0}.timing small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.clip{margin:0 0 14px}.clip header{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-size:13px;color:var(--mute);margin:0 0 5px}.clip header b{font:600 14px Inter;color:var(--ink)}
+.clip .err{color:#d6336c;font-size:14px;margin:4px 0 0;max-width:80ch}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:3px}
+.fr{position:relative;margin:0;cursor:pointer;border-radius:4px;overflow:hidden;background:#0002;outline-offset:-2px}
+.fr canvas{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.fr time{position:absolute;left:3px;bottom:2px;font:600 10px Inter;color:#fff;text-shadow:0 1px 2px #000}
+.fr.flat canvas{opacity:.35}
+.fr.cut::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:#f59f00;z-index:2}
+.fr.cut::after{content:'✂';position:absolute;left:5px;top:1px;font-size:11px;color:#fff;text-shadow:0 1px 2px #000}
+.fr.pick{outline:3px solid var(--acc)}.fr.pick time{background:var(--acc);padding:0 4px;border-radius:3px}
+.fr.talk{box-shadow:inset 0 -4px 0 #4dabf7}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--mute);margin:0 0 10px}.legend span::before{content:'';display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+.legend .lc::before{background:#f59f00}.legend .lp::before{border:3px solid var(--acc)}.legend .lt::before{background:#4dabf7;height:4px;vertical-align:2px}.legend .lf::before{background:#8886}
+.foot{border-top:1px solid var(--line);padding-top:18px;margin-top:20px;font-size:14px;color:var(--mute);display:grid;gap:10px}.foot p{margin:0;max-width:85ch}.foot b{color:var(--ink)}.foot a{color:inherit}
+.cred ol{padding-left:22px;margin:8px 0}.cred summary{cursor:pointer}
+@media(max-width:820px){.wrap{--pw:min(100%,calc((100svh - 2 * var(--pad) - 120px) * 9 / 16));grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "player" "main" "foot";grid-template-rows:none}
+  .wrap[data-stage=start]{grid-template-areas:"head" "main" "player" "foot"}.player{position:static}.head h1{font-size:30px}}
+</style>
+</head>
+<body>
+<div class="wrap" data-stage="start">
+  <header class="head">
+    <p class="brand"><i></i>Video Stories</p>
+    <h1>A few videos in, one story out</h1>
+    <p class="lede">Choose three to five videos from a day out, a trip or an event. The page finds the good moments, listens for what was said, and makes one story from them: real frames, real words, made in this browser.</p>
+    <div id="status" role="status"></div>
+  </header>
+  <div class="player">
+    <div class="screen" id="screen">
+      <div class="phone" id="phone">
+        <div class="empty" id="empty"><div><b>Your story plays here</b>Choose videos to start.</div></div>
+      </div>
+      <div class="peek" id="peek" hidden aria-label="Frames from your videos, as they are read"></div>
+      <div class="busy" id="busy" hidden><div class="spin"></div><p id="busyt"></p><div class="pbar"><i id="busyb"></i></div></div>
+    </div>
+  </div>
+  <main class="main">
+    <section id="start" aria-label="Choose videos">
+      <div class="choose"><label class="bigup">Choose videos<input id="files" type="file" accept="video/*,.mov,.mp4,.m4v,.webm,.mkv,.ogv" multiple></label></div>
+      <p class="hint">Three to five clips of up to a minute work best. Longer videos are read more sparsely.</p>
+      <ul class="promise">
+        <li><span><b>Nothing is uploaded.</b> Your videos are read, listened to and edited on this device.</span></li>
+        <li><span><b>Real footage only.</b> Every picture is a frame from your videos; nothing is generated.</span></li>
+        <li><span><b>Real words only.</b> Captions quote what was said, or show the date; nothing is made up.</span></li>
+      </ul>
+      <p class="samples" id="samples" hidden>No videos handy? <button type="button" id="sample">Try the sample clips</button> <span id="samplet"></span></p>
+      <p class="support" id="support"></p>
+    </section>
+    <section id="made" hidden>
+      <div class="card have"><div class="what"><b id="have-t">Your videos</b><small id="have-s"></small></div>
+        <label class="relabel">Choose other videos<input id="files2" type="file" accept="video/*,.mov,.mp4,.m4v,.webm,.mkv,.ogv" multiple></label></div>
+      <h2>Every frame</h2>
+      <p class="sub">About one frame a second from each video, in the order they were filmed.</p>
+      <div class="legend"><span class="lc">a scene cut just before this frame</span><span class="lf">dark, blank or a fade (skipped)</span></div>
+      <p class="timing" id="timing"></p>
+      <div id="sheet"></div>
+    </section>
+  </main>
+  <footer class="foot">
+    <p><b>How it works.</b> Each video is opened in a hidden video player in this browser and a frame is drawn about once a second. Big jumps between neighbouring frames are scene cuts. Nothing is sent anywhere.</p>
+    <details class="cred" id="cred" hidden><summary>Credits for the sample clips</summary><ol id="credl"></ol></details>
+    <p>A sister project of <a href="https://github.com/atharva-729/archive-stories">Archive Stories</a>, which does this for photos.</p>
+  </footer>
+</div>
+
+<script src="frames.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const Q=new URLSearchParams(location.search);
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+const status=(t,e)=>{const s=$('#status');s.textContent=t||'';s.className=e?'err':''};
+const busy=(t,f)=>{const b=$('#busy');if(t==null){b.hidden=true;return}b.hidden=false;$('#busyt').textContent=t;$('#busyb').parentNode.hidden=f==null;if(f!=null)$('#busyb').style.width=Math.round(f*100)+'%'};
+const stage=s=>{$('.wrap').dataset.stage=s;$('#start').hidden=s!=='start';$('#made').hidden=s==='start'};
+const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const dayFmt=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'}),dayFmtU=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}),hourFmt=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit'});
+/* a clip's date as people say it: "30 May 2020" when only the day is known, "30 May 2020, 15:22" when the hour is too */
+const dateLabel=d=>!d||!d.t?'':d.dayOnly?dayFmtU.format(d.t):`${dayFmt.format(d.t)}, ${hourFmt.format(d.t)}`;
+const SRC={apple:'from the phone',mp4:'from the video file',name:'from the file name',file:'file date (may be when it was copied)'};
+
+let CLIPS=[],CREDITS=[],READING=0;
+
+/* ---- what this browser decodes ---- */
+Frames.support().then(s=>{const y=k=>s[k]?'<b>✓</b>':'<b class="no">✗</b>';
+  $('#support').innerHTML=`This browser decodes: H.264 ${y('h264')} · HEVC ${y('hevc')} · VP9 ${y('vp9')} · AV1 ${y('av1')}.`+
+    (s.hevc?'':(s.hevcSays?' (this browser says it plays HEVC, but could not decode a test clip)':'')+' <b class="no">iPhone videos (HEVC .mov) may not open here.</b> On Windows, Edge and Chrome need the HEVC Video Extensions from the Microsoft Store; on the iPhone, Settings › Camera › Formats › “Most Compatible” records H.264, and sharing a video usually converts it.');
+  window.VS_SUPPORT=s});
+
+/* ---- the phone fills with frames as they are read ---- */
+const PEEK={n:0,last:0};
+function peek(c){const pk=$('#peek');if(c==null){pk.hidden=true;pk.innerHTML='';PEEK.n=0;return}
+  const now=performance.now();if(now-PEEK.last<25)return;PEEK.last=now;pk.hidden=false;const k=PEEK.n<48?PEEK.n:(PEEK.n*17)%48;PEEK.n++;
+  const t=mk(160,100);t.getContext('2d').drawImage(c,0,0,160,100);const old=pk.children[k];if(old)old.replaceWith(t);else pk.append(t)}
+
+/* ---- reading the videos: in parallel, a few at a time ---- */
+async function pool(items,n,fn){let i=0;const run=async()=>{while(i<items.length){const k=i++;await fn(items[k],k)}};await Promise.all(Array.from({length:Math.min(n,items.length)},run))}
+const byDate=(a,b)=>(a.date.t||0)-(b.date.t||0)||a.name.localeCompare(b.name,undefined,{numeric:true});
+async function readAll(files){
+  const run=++READING;CLIPS.forEach(Frames.close);CLIPS=[];stage('made');$('#sheet').innerHTML='';$('#timing').textContent='';peek(null);
+  const vids=files.filter(f=>/^video\//.test(f.type)||/\.(mov|mp4|m4v|webm|mkv|ogv|3gp)$/i.test(f.name));
+  if(!vids.length){status('Those files are not videos.',true);stage('start');return}
+  $('#have-t').textContent=`${vids.length} video${vids.length>1?'s':''}`;$('#have-s').textContent=vids.map(f=>f.name).join(' · ');
+  const mode=Q.get('mode')==='play'?'play':'seek',par=+Q.get('par')||4,total=vids.length;let done=0,frames=0;
+  busy(`Reading ${total} video${total>1?'s':''}…`,0);status('');
+  const t0=performance.now(),out=new Array(total);
+  await pool(vids,par,async(f,k)=>{if(run!==READING)return;
+    out[k]=await Frames.read(f,{mode,onFrame:(clip,fr)=>{frames++;peek(fr.c);if(clip.duration)busy(`Reading ${total} video${total>1?'s':''}: ${frames} frames…`,(done+fr.t/clip.duration)/total)}});
+    done++});
+  if(run!==READING)return;
+  const ms=performance.now()-t0;CLIPS=out.sort(byDate);
+  const ok=CLIPS.filter(c=>!c.error),nf=ok.reduce((a,c)=>a+c.frames.length,0),dur=ok.reduce((a,c)=>a+c.duration,0);
+  window.VS_TIMING={ms,frames:nf,clips:total,ok:ok.length,seconds:dur,mode,par};
+  $('#timing').innerHTML=`${nf} frames from ${ok.length} of ${total} videos (${fmtT(dur)} of footage) in ${(ms/1000).toFixed(1)} s<small>Seeking a hidden video element${mode==='play'?' (here: playing it muted at 16× and grabbing frames as they pass)':''}, ${par} videos at a time, on this device.</small>`;
+  sheet();busy(null);peek(null);
+  const bad=CLIPS.filter(c=>c.error);if(bad.length)status(`${bad.length} video${bad.length>1?'s':''} could not be read here; see below.`,true);
+  document.dispatchEvent(new CustomEvent('vs:frames'));
+}
+
+/* ---- the contact sheet: every frame, cuts marked ---- */
+function sheet(){const box=$('#sheet');box.innerHTML='';
+  CLIPS.forEach((c,ci)=>{const el=document.createElement('div');el.className='clip';el.dataset.clip=ci;
+    const h=document.createElement('header'),b=document.createElement('b');b.textContent=`${ci+1}. ${c.name}`;h.append(b);
+    const bits=c.error?[c.codec]:[dateLabel(c.date)+(c.date.src?` (${SRC[c.date.src]})`:''),fmtT(c.duration),`${c.w}×${c.h}`,c.codec,`${c.frames.length} frames${c.step>1.01?` (every ${c.step.toFixed(1)} s)`:''}`,`${c.frames.filter(f=>f.cut).length} cuts`,`${(c.ms/1000).toFixed(1)} s`];
+    bits.filter(Boolean).forEach(t=>{const s=document.createElement('span');s.textContent=t;h.append(s)});el.append(h);
+    if(c.error){const p=document.createElement('p');p.className='err';p.textContent=c.error;el.append(p);box.append(el);return}
+    const st=document.createElement('div');st.className='strip';
+    c.frames.forEach((f,fi)=>{const fg=document.createElement('figure');fg.className='fr'+(f.cut?' cut':'')+(f.flat?' flat':'');fg.dataset.k=`${ci}:${fi}`;
+      const tm=document.createElement('time');tm.textContent=fmtT(f.t);fg.append(f.c,tm);fg.title=`${c.name} at ${f.t.toFixed(1)} s · sharpness ${Math.round(f.sharp)}${f.cut?' · just after a cut':''}${f.flat?' · dark or blank':''}`;st.append(fg)});
+    el.append(st);box.append(el)});
+}
+
+/* ---- choosing ---- */
+['#files','#files2'].forEach(k=>$(k).addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';if(fs.length){CREDITS=[];credits();readAll(fs)}}));
+/* the sample clips (fetched by tools/fetch_sample.py into sample/, never committed): offered only when they are there */
+async function loadSample(){busy('Loading the sample clips…');try{CREDITS=await (await fetch('sample/credits.json')).json();
+  const files=await Promise.all(CREDITS.map(async c=>{const b=await (await fetch('sample/'+c.file)).blob();return new File([b],c.file,{type:'video/mp4',lastModified:Date.parse(c.date)})}));
+  credits();await readAll(Q.get('n')?files.slice(0,+Q.get('n')):files)}catch(e){busy(null);status('The sample clips did not load.',true)}}
+function credits(){const d=$('#cred'),l=$('#credl');l.innerHTML='';d.hidden=!CREDITS.length;
+  CREDITS.forEach(c=>{const li=document.createElement('li'),a=document.createElement('a');a.href=c.source;a.textContent=c.title||c.file;a.rel='noopener';li.append(a,` (${c.date}), ${c.author}, ${c.licence}; ${fmtT(c.window[0])}–${fmtT(c.window[1])} of the original`);l.append(li)})}
+fetch('sample/credits.json',{method:'HEAD'}).then(r=>{if(r.ok){$('#samples').hidden=false;$('#samplet').textContent='(NASA, public domain)'}}).catch(()=>{});
+$('#sample').addEventListener('click',loadSample);
+
+window.VS={clips:()=>CLIPS,readAll,loadSample};
+}
+</script>
+</body>
+</html>
