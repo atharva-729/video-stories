@@ -58,6 +58,8 @@ Simplest first: "Download frames" saves the picks as JPEGs named in time order. 
 
 **Checkpoint:** an end-to-end story from five videos, with two pages and one download in between.
 
+**Status (15 Dec 2026): done** (`tests/check_handoff.py`). **Download frames (.zip)** (or **Save frames to a folder** where the browser allows it) saves each pick at full size, the sharpest frame within 0.4 s of it, as `NN_…jpg` in filmed order. When a clip's hour is known the JPEG gets an EXIF DateTimeOriginal (clip start + time in the clip, with its UTC offset) and is named `NN_VID_YYYYMMDD_HHMMSS.jpg`; when only the day is known the day goes in the name (`01_20200530_suit-up_00m18s.jpg`) and no hour is made up (Archive Stories reads dates from EXIF, then file names, and keeps the file order for frames of the same day). Checked headless: five sample videos → picks in 17 s → a 2.7 MB zip of 14 JPEGs → Archive Stories, untouched, makes a story (depth, detail, filmstrip, before/after, stack, mosaic, end card) and a reel from them, with no page errors.
+
 ### Phase 4: transcript
 On-device Whisper; show the transcript with times. Use quotes as captions on the frames they belong to. Captions only quote what was actually said.
 
