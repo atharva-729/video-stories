@@ -36,6 +36,23 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}button:disa
 .busy{position:absolute;left:0;right:0;bottom:0;z-index:8;display:grid;justify-items:center;gap:10px;padding:60px 20px 26px;background:linear-gradient(#0000,#000d 45%);color:#fff;font:500 14px/1.4 Inter;text-align:center}
 .busy p{margin:0}.spin{width:30px;height:30px;border:3px solid #ffffff40;border-top-color:#fff;border-radius:50%;animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .pbar{width:80%;height:5px;background:#ffffff33;border-radius:3px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+/* the story player (as archive-stories) */
+.slide{position:absolute;inset:0;opacity:0;transition:opacity .45s}.slide.on{opacity:1}
+.slide canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.slide.on .kb{animation:kb 6s ease-out both}@keyframes kb{from{transform:scale(1.07)}to{transform:scale(1)}}
+.slide canvas.pan{right:auto;width:auto;max-width:none}.slide.on canvas.pan{animation:pan 5.6s ease-in-out both}@keyframes pan{from{transform:translateX(0)}to{transform:translateX(calc(var(--pan) * -1))}}
+.slide .aft{clip-path:inset(0 100% 0 0)}.slide.on .aft{animation:wipe 2.6s .9s ease-in-out forwards}@keyframes wipe{to{clip-path:inset(0 0 0 0)}}
+.tag{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);background:#000a;color:#fff;font:600 13px Inter;padding:5px 12px;border-radius:999px;white-space:nowrap}
+.bars{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:4px;z-index:5}.bars i{flex:1;height:3px;border-radius:2px;background:#ffffff59;overflow:hidden}.bars i b{display:block;height:100%;width:0;background:#fff}
+.hd{position:absolute;top:22px;left:12px;right:12px;display:flex;align-items:center;gap:9px;z-index:5;color:#fff;font:600 14px Inter;text-shadow:0 1px 3px #0008}
+.av{width:34px;height:34px;border-radius:50%;padding:2px;background:var(--ring)}.av span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#111;border:2px solid #000;font:700 13px Inter}.hd small{font-weight:400;opacity:.8}
+.tap{position:absolute;top:0;bottom:0;z-index:4;width:35%}.tap.l{left:0}.tap.r{right:0;width:65%}
+#rec{position:absolute;inset:0;width:100%;height:100%;z-index:6;background:#000}
+.recb{position:absolute;top:12px;right:12px;z-index:7;background:#e5484d;color:#fff;font:600 12px Inter;padding:4px 10px;border-radius:999px}
+#nt{font-size:12.5px;color:var(--mute);margin:8px 0 0;text-align:center;min-height:2.6em}
+.story{display:grid;gap:10px}.name{display:block;font-weight:600;font-size:14px}.name i{font-style:normal;font-weight:400;color:var(--mute)}
+#place{display:block;width:100%;font:16px Inter;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:4px}
+.opts{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;color:var(--mute);align-items:center}.opts select{font:14px Inter;min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px;margin-left:6px}
 /* start */
 .choose{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:24px 0 6px}
 .bigup{display:inline-flex;align-items:center;gap:10px;font:600 18px Inter;min-height:60px;padding:0 30px;border-radius:999px;background:var(--acc);color:#fff;cursor:pointer;box-shadow:0 12px 30px -12px var(--acc)}
@@ -92,11 +109,17 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}button:disa
   <div class="player">
     <div class="screen" id="screen">
       <div class="phone" id="phone">
+        <div class="bars" id="bars"></div>
+        <div class="hd"><div class="av"><span>V</span></div><div>your videos <small id="sttl"></small></div></div>
+        <div id="slides"></div>
+        <div class="tap l" id="tl"></div><div class="tap r" id="tr"></div>
+        <canvas id="rec" width="1080" height="1920" hidden aria-label="The story, playing with sound"></canvas><span class="recb" id="recb" hidden>● Recording</span>
         <div class="empty" id="empty"><div><b>Your story plays here</b>Choose videos to start.</div></div>
       </div>
       <div class="peek" id="peek" hidden aria-label="Frames from your videos, as they are read"></div>
       <div class="busy" id="busy" hidden><div class="spin"></div><p id="busyt"></p><div class="pbar"><i id="busyb"></i></div></div>
     </div>
+    <p id="nt"></p>
   </div>
   <main class="main">
     <section id="start" aria-label="Choose videos">
@@ -113,6 +136,13 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}button:disa
     <section id="made" hidden>
       <div class="card have"><div class="what"><b id="have-t">Your videos</b><small id="have-s"></small></div>
         <label class="relabel">Choose other videos<input id="files2" type="file" accept="video/*,.mov,.mp4,.m4v,.webm,.mkv,.ogv" multiple></label></div>
+      <div class="story" id="storybox" hidden>
+        <div class="acts"><button type="button" class="go" id="watch">▶ Watch with sound</button><button type="button" id="save">Save video</button><button type="button" id="remix">↻ Remix</button></div>
+        <div class="opts"><label>Sound<select id="sound"><option value="both">The videos' own sound + music</option><option value="clip">The videos' own sound</option><option value="music">Music only</option><option value="none">No sound</option></select></label>
+          <label>Music<select id="track"><option value="">Picked for the frames</option></select></label></div>
+        <label class="name" for="place">Call it <i>(optional: it becomes the title)</i><input id="place" type="text" maxlength="30" placeholder="e.g. Launch day, Goa, Mira's wedding" autocomplete="off"></label>
+        <p class="rs" id="storys"></p>
+      </div>
       <h2>The moments picked</h2>
       <p class="sub" id="picksub">Picked for how they look, how sharp they are and how different they are from each other, in the order they were filmed. Tap any frame below to add or drop it.</p>
       <div class="picks" id="picks"></div>
@@ -131,12 +161,16 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}button:disa
     </section>
   </main>
   <footer class="foot">
-    <p><b>How it works.</b> Each video is opened in a hidden video player in this browser and a frame is drawn about once a second. Big jumps between neighbouring frames are scene cuts. Nothing is sent anywhere.</p>
+    <p><b>How it works.</b> Each video is opened in a hidden video player in this browser and a frame is drawn about once a second; big jumps between neighbouring frames are scene cuts. An image model (CLIP) and two speech models (Whisper base and tiny) run on this device: the first judges the frames, the others write down what was said, and only words both of them heard are quoted. The story's slides are drawn here from the real frames, the live ones play the real clips, and the music is synthesised here. Nothing is uploaded, nothing is generated.</p>
     <details class="cred" id="cred" hidden><summary>Credits for the sample clips</summary><ol id="credl"></ol></details>
     <p>A sister project of <a href="https://github.com/atharva-729/archive-stories">Archive Stories</a>, which does this for photos.</p>
   </footer>
 </div>
 
+<script src="reel/synth.js"></script>
+<script src="reel/folk.js"></script>
+<script src="reel/music.js"></script>
+<script src="story.js"></script>
 <script src="frames.js"></script>
 <script src="picks.js"></script>
 <script src="listen.js"></script>
@@ -155,7 +189,7 @@ const dayFmt=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'
 const dateLabel=d=>!d||!d.t?'':d.dayOnly?dayFmtU.format(d.t):`${dayFmt.format(d.t)}, ${hourFmt.format(d.t)}`;
 const SRC={apple:'from the phone',mp4:'from the video file',name:'from the file name',file:'file date (may be when it was copied)'};
 
-let CLIPS=[],CREDITS=[],READING=0,PICKS=[],LOOK=null,HEARD=null,WMODEL=Q.get('whisper')||'base';
+let CLIPS=[],CREDITS=[],READING=0,PICKS=[],LOOK=null,HEARD=null,WMODEL=Q.get('whisper')||'base',STORY=null;
 
 /* ---- what this browser decodes ---- */
 Frames.support().then(s=>{const y=k=>s[k]?'<b>✓</b>':'<b class="no">✗</b>';
@@ -173,7 +207,7 @@ function peek(c){const pk=$('#peek');if(c==null){pk.hidden=true;pk.innerHTML='';
 async function pool(items,n,fn){let i=0;const run=async()=>{while(i<items.length){const k=i++;await fn(items[k],k)}};await Promise.all(Array.from({length:Math.min(n,items.length)},run))}
 const byDate=(a,b)=>(a.date.t||0)-(b.date.t||0)||a.name.localeCompare(b.name,undefined,{numeric:true});
 async function readAll(files){
-  const run=++READING;CLIPS.forEach(Frames.close);CLIPS=[];stage('made');$('#sheet').innerHTML='';$('#timing').textContent='';peek(null);
+  const run=++READING;Story.stop();CLIPS.forEach(Frames.close);CLIPS=[];PICKS=[];STORY=null;FULL.clear();$('#storybox').hidden=true;$('#empty').hidden=false;$('#slides').innerHTML='';$('#bars').innerHTML='';$('#nt').textContent='';stage('made');$('#sheet').innerHTML='';$('#timing').textContent='';peek(null);
   const vids=files.filter(f=>/^video\//.test(f.type)||/\.(mov|mp4|m4v|webm|mkv|ogv|3gp)$/i.test(f.name));
   if(!vids.length){status('Those files are not videos.',true);stage('start');return}
   $('#have-t').textContent=`${vids.length} video${vids.length>1?'s':''}`;$('#have-s').textContent=vids.map(f=>f.name).join(' · ');
@@ -290,13 +324,15 @@ function withExif(buf,w){const asc=t=>{const b=new TextEncoder().encode(t+'\0');
 const jpeg=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('toBlob')),'image/jpeg',.92));
 const slugOf=n=>n.replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z]+/g,'-').replace(/^-+|-+$/g,'').slice(0,24)||'clip';
 /* full-size picks: the sharpest frame within 0.4 s of each pick (kept for the story) */
-async function fullPicks(onp){for(let i=0;i<PICKS.length;i++){const p=PICKS[i];if(!p.full){const r=await Frames.sharpest(p.clip,p.f.t);p.full=r.c;p.ft=r.t}if(onp)onp(i+1,PICKS.length)}return PICKS}
+const FULL=new Map();   // a frame grabbed at full size stays, whatever the picks do next
+async function fullPicks(onp){const ps=[...PICKS];for(let i=0;i<ps.length;i++){const p=ps[i],k=keyOf(p);if(!FULL.has(k)){const r=await Frames.sharpest(p.clip,p.f.t);FULL.set(k,{c:r.c,t:r.t})}const r=FULL.get(k);p.full=r.c;p.ft=r.t;if(onp)onp(i+1,ps.length)}return ps}
 async function frameFiles(){await fullPicks((i,n)=>busy(`Saving the frames at full size: ${i} of ${n}…`,i/n));const out=[];
   for(let i=0;i<PICKS.length;i++){const p=PICKS[i],w=frameWhen(p.clip,p.ft),nn=pad(i+1),mm=`${pad(Math.floor(p.ft/60))}m${pad(Math.floor(p.ft%60))}s`;
     let b=await jpeg(p.full),name;
     if(w&&w.time){b=withExif(await b.arrayBuffer(),w);name=`${nn}_VID_${w.day}_${w.time}.jpg`}
     else name=`${nn}_${w?w.day+'_':''}${slugOf(p.clip.name)}_${mm}.jpg`;   // only the day is known: it goes in the name, no hour is made up
     out.push(new File([b],name,{type:'image/jpeg',lastModified:p.clip.date.t?p.clip.date.t+p.ft*1000:Date.now()}))}
+  if(STORY)out.push(new File([JSON.stringify(Story.forArchive(STORY),null,1)],'story.json',{type:'application/json'}));   // the story plan, in the archive-stories format (photo n = the n-th JPEG)
   if(CREDITS.length)out.push(new File([CREDITS.map(c=>`${c.file}: ${c.title}, ${c.author}, ${c.licence}, ${c.source}`).join('\n')+'\n'],'credits.txt',{type:'text/plain'}));
   busy(null);return out}
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
@@ -315,9 +351,48 @@ $('#dl').addEventListener('click',async()=>{if(saving||!PICKS.length)return;savi
 if(window.showDirectoryPicker){$('#dldir').hidden=false;$('#dldir').addEventListener('click',async()=>{if(saving||!PICKS.length)return;let dir;try{dir=await showDirectoryPicker({mode:'readwrite'})}catch(_){return}
   saving=true;try{const fs=await frameFiles();for(const f of fs){const h=await dir.getFileHandle(f.name,{create:true}),w=await h.createWritable();await w.write(f);await w.close()}
     $('#dls').textContent=`Saved ${fs.length} files in “${dir.name}”. Choose the JPEGs there in Archive Stories.`}catch(e){status('Could not save the frames there.',true)}finally{saving=false;busy(null)}})}
-document.addEventListener('vs:picks',()=>{});
+/* ---- Phase 5: the story, on this page ---- */
+const dayOf=c=>{const d=c.date;if(!d||!d.t)return {day:'',key:''};const o=d.dayOnly?{timeZone:'UTC'}:{},x=new Date(d.t);
+  return {day:x.toLocaleDateString('en-GB',{day:'numeric',month:'short',...o}),key:x.toLocaleDateString('en-CA',o),year:x.toLocaleDateString('en-GB',{year:'numeric',...o})}};
+let making=0,REMIX=false;
+async function makeStory(){if(!PICKS.length)return;const run=++making,picks=[...PICKS];
+  await fullPicks((i,n)=>{if(run===making)busy(`Getting the picked frames at full size: ${i} of ${n}…`,i/n)});busy(null);
+  if(run!==making)return;
+  const meta=picks.map(p=>({t:p.clip.date.t?p.clip.date.t+(p.ft||p.f.t)*1000:null,label:dayOf(p.clip).day}));
+  Story.set({img:picks.map(p=>p.full),clips:CLIPS,meta,tiles:CLIPS.flatMap(c=>c.error?[]:c.frames.filter(f=>!f.flat).map(f=>f.c))});
+  const P=picks.map((p,i)=>{const d=dayOf(p.clip);return {n:i+1,ci:p.ci,t:p.ft||p.f.t,s:p.s||0,q:p.q,day:d.day,dayKey:d.key}});
+  const years=[...new Set(picks.map(p=>dayOf(p.clip).year).filter(Boolean))];
+  STORY=Story.plan(P,{title:$('#place').value.trim(),clips:CLIPS.filter(c=>!c.error).length,frames:CLIPS.reduce((a,c)=>a+(c.error?0:c.frames.length),0),year:years.length===1?years[0]:'',remix:REMIX,
+    credit:CREDITS.length?'Footage: NASA (public domain)':''});
+  REMIX=false;$('#empty').hidden=true;$('#storybox').hidden=false;Story.build(STORY);
+  const lv=STORY.slides.filter(s=>s.layout==='live');
+  $('#storys').textContent=`${STORY.slides.length} slides, ${(STORY.slides.reduce((a,s)=>a+(s.dur||4500),0)/1000).toFixed(0)} s; ${lv.length} play the video itself${lv.some(s=>s.sound)?`, ${lv.filter(s=>s.sound).length} with what was said`:''}. Tap the story to step through it (muted); ▶ plays it with sound.`;
+  window.VS_STORY=STORY;document.dispatchEvent(new CustomEvent('vs:story'))}
+let storyT=0;const restory=()=>{clearTimeout(storyT);storyT=setTimeout(makeStory,250)};
+document.addEventListener('vs:picks',restory);document.addEventListener('vs:heard',restory);
+$('#remix').addEventListener('click',()=>{if(busyPerf)return;REMIX=true;makeStory()});
+$('#place').addEventListener('change',()=>{if(!busyPerf)makeStory()});
+/* music: the archive-stories engine, a track picked from the frames' light and colour, about 65 s, cut short with a fade */
+const SECTIONS=['open','walk','bazaar','fort','still','sand','build','drop','night'],MUSIC={};
+Music.TRACKS.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=`${t.name} (${Music.MOODS[t.style].label})`;$('#track').append(o)});
+async function musicBuffer(){const n=Math.min(8,PICKS.length),ph=Array.from({length:n},(_,i)=>Story.stats(i+1)),tr=$('#track').value?Music.TRACKS.find(t=>t.id===$('#track').value):Music.trackFor(ph,0);
+  if(!MUSIC[tr.id]){busy(`Writing the music (“${tr.name}”)…`,0);const m=await Music.score(SECTIONS,{track:tr,onStep:(k,i,N)=>busy(`Writing the music (“${tr.name}”)…`,i/N)});
+    const b=new AudioBuffer({length:m.L.length,numberOfChannels:2,sampleRate:Synth.SR});b.copyToChannel(m.L,0);b.copyToChannel(m.R,1);MUSIC[tr.id]=b}
+  busy(null);return {buf:MUSIC[tr.id],track:tr}}
+let busyPerf=false;
+async function perform(record){if(busyPerf){Story.stop();return}if(!STORY)return;busyPerf=true;const snd=$('#sound').value,rec=$('#rec');
+  const btn=record?$('#save'):$('#watch'),lab=btn.textContent;
+  try{const mu=snd==='both'||snd==='music'?await musicBuffer():null;
+    rec.hidden=false;$('#recb').hidden=!record;btn.textContent='■ Stop';(record?$('#watch'):$('#save')).disabled=true;
+    const file=await Story.perform({canvas:rec,record,clipSound:snd==='both'||snd==='clip',music:mu&&mu.buf,onp:(t,n)=>{if(record)$('#recb').textContent=`● Recording ${Math.round(t/1000)} / ${Math.round(n/1000)} s`}});
+    if(file){window.VS_VIDEO=file;const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+      $('#storys').textContent=`Saved ${file.name} (${(file.size/1048576).toFixed(1)} MB${mu?`, music: “${mu.track.name}”`:''}).`}}
+  catch(e){status(record?'This browser cannot record video here. Try Chrome or Edge.':'Could not play the story with sound.',true);console.warn(e)}
+  finally{busyPerf=false;rec.hidden=true;$('#recb').hidden=true;btn.textContent=lab;$('#watch').disabled=$('#save').disabled=false}}
+$('#watch').addEventListener('click',()=>perform(false));$('#save').addEventListener('click',()=>perform(true));
+Story.wire();
 
-window.VS={clips:()=>CLIPS,picks:()=>PICKS,readAll,loadSample,frameFiles,fullPicks};
+window.VS={clips:()=>CLIPS,picks:()=>PICKS,readAll,loadSample,frameFiles,fullPicks,story:()=>STORY,makeStory};
 }
 </script>
 </body>

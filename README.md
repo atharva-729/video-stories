@@ -77,6 +77,14 @@ Bring the archive-stories player in (copy `index.html`'s player and layouts) so 
 
 **Checkpoint:** a story with at least one moving slide, recorded to MP4.
 
+**Status (16 Dec 2026): done** (`story.js`, `reel/` copied from archive-stories; `tests/check_story.py`).
+- **One page.** Once the picks are in, the story plays in the phone. Its layouts, colour edits and crops are archive-stories' own, copied unchanged (cover, grid, film strip, stack, depth, mosaic, end card). Tap through it, hold to pause; **Remix** makes another cut; **Call it** sets the title.
+- **Live slides** play the real clip inside the slide: a 2.6 s loop for a video with no speech, or, for a video with a quote, the sentence that was said, with its sound, for as long as it takes. The colour edit becomes a canvas filter, drawn every frame. On the five-sample story, 6 of 12 slides move and 4 carry what was said.
+- **Watch with sound / Save video** draws the story on one 1080×1920 canvas in real time, mixes the clips' own sound with archive-stories' synthesised music (a track picked from the frames' light and colour, ducked under speech, faded at the end), and records it with `MediaRecorder`: an MP4 (H.264 + AAC) in Edge and Chrome, WebM elsewhere. Sound: the videos' own + music, own only, music only, or none.
+- **Checked:** five sample videos → a 12-slide story → a 70.6 s MP4 (H.264 1080×1920, AAC). Frames pulled from the MP4 show the live slides moving; on each sound slide the recording's loudness follows its clip's (r = 0.84–1.00), starting 0.25–0.5 s into the slide (inside the 0.45 s cross-fade); no page errors.
+- `story.json` (the plan in the archive-stories format, live slides as stills) goes in the frames zip too.
+- **Speed, end to end:** the first story shows about 25 s after choosing five clips (frames + CLIP); the transcript and quotes arrive 60–80 s later and the story is remade with them. Recording runs in real time.
+
 ## Do
 - Keep it in the browser: one `index.html`, plain JS, no bundler, no server. It must run from GitHub Pages.
 - Measure speed at each phase.
