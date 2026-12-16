@@ -97,7 +97,8 @@ Does it need AI? Choosing *where* to cut works from pixels alone (scene cuts, sh
 
 **Checkpoint:** five sample videos → 3–6 clips, no sentence cut in half, no flash of a neighbouring shot at an edge, saved as one MP4 and as separate MP4s that play with their own sound.
 
-**Status (16 Dec 2026): built** (`cuts.js`, the "Clips, with their own sound" section of the page; `tests/check_clips.py`). First run on five samples: 5 clips, 43 s in all, saved as one MP4 (H.264 1080×1920 + AAC, 43.2 s, 50 s to record) and as five MP4s of 7.7–11.8 s each; no page errors. That run found two bad edges (one start inside a sentence, one end just after a scene cut); clips whose edges still break either rule after snapping are now skipped. The re-check after that fix is still to run.
+**Status (16 Dec 2026): built** (`cuts.js`, the "Clips, with their own sound" section of the page; `tests/check_clips.py`). First run on five samples: 5 clips, 43 s in all, saved as one MP4 (H.264 1080×1920 + AAC, 43.2 s, 50 s to record) and as five MP4s of 7.7–11.8 s each; no page errors. That run found two bad edges (one start inside a sentence, one end just after a scene cut); clips whose edges still break either rule after snapping are now skipped. **Re-check: passes**: 5 clips, 44.4 s, every edge outside the sentences and clear of scene cuts; one MP4 (44.5 s, 50 s to record) and five MP4s of 7.5–11.8 s, all H.264 1080×1920 + AAC; no page errors. The blurred background behind landscape clips is blurred while small, so it is smooth rather than blocky.
+- Also from the demo: the story's default music is now the frames' own pick among the upbeat tracks (110 bpm and up); a slow piano felt dull under moving footage.
 
 ## Do
 - Keep it in the browser: one `index.html`, plain JS, no bundler, no server. It must run from GitHub Pages.

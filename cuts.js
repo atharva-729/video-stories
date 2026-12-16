@@ -102,13 +102,13 @@
     return v;
   }
   const seekTo = (v, t) => new Promise(ok => { if (Math.abs(v.currentTime - t) < .02 && v.readyState >= 2) return ok(); const k = setTimeout(ok, 4000); v.addEventListener('seeked', () => { clearTimeout(k); ok() }, { once: true }); v.currentTime = t });
-  const BG = document.createElement('canvas'); BG.width = 54; BG.height = 96;
+  const BG = document.createElement('canvas'); BG.width = 108; BG.height = 192;
   /* one frame: a portrait video fills the frame; a landscape one sits in the middle on a blurred, darkened copy of itself */
   function frame(x, v, W, H) {
     const vw = v.videoWidth, vh = v.videoHeight; if (!vw) return;
     const b = BG.getContext('2d'), r = Math.max(BG.width / vw, BG.height / vh);
     if (vh >= vw * 1.3) { const s = Math.max(W / vw, H / vh); x.drawImage(v, (W - vw * s) / 2, (H - vh * s) / 2, vw * s, vh * s); return }
-    b.drawImage(v, (BG.width - vw * r) / 2, (BG.height - vh * r) / 2, vw * r, vh * r);
+    b.filter = 'blur(4px)'; b.drawImage(v, (BG.width - vw * r) / 2, (BG.height - vh * r) / 2, vw * r, vh * r); b.filter = 'none';   // blurred while small: smooth when enlarged, not blocky
     x.imageSmoothingQuality = 'high'; x.drawImage(BG, 0, 0, W, H); x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(0, 0, W, H);
     const s = W / vw, h = vh * s; x.drawImage(v, 0, (H - h) / 2, W, h);
   }

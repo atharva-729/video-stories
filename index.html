@@ -145,7 +145,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}button:disa
       <div class="story" id="storybox" hidden>
         <div class="acts"><button type="button" class="go" id="watch">▶ Watch with sound</button><button type="button" id="save">Save video</button><button type="button" id="remix">↻ Remix</button></div>
         <div class="opts"><label>Sound<select id="sound"><option value="both">The videos' own sound + music</option><option value="clip">The videos' own sound</option><option value="music">Music only</option><option value="none">No sound</option></select></label>
-          <label>Music<select id="track"><option value="">Picked for the frames</option></select></label></div>
+          <label>Music<select id="track"><option value="">Upbeat, picked for the frames</option></select></label></div>
         <label class="name" for="place">Call it <i>(optional: it becomes the title)</i><input id="place" type="text" maxlength="30" placeholder="e.g. Launch day, Goa, Mira's wedding" autocomplete="off"></label>
         <p class="rs" id="storys"></p>
       </div>
@@ -390,7 +390,9 @@ $('#place').addEventListener('change',()=>{if(!busyPerf)makeStory()});
 /* music: the archive-stories engine, a track picked from the frames' light and colour, about 65 s, cut short with a fade */
 const SECTIONS=['open','walk','bazaar','fort','still','sand','build','drop','night'],MUSIC={};
 Music.TRACKS.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=`${t.name} (${Music.MOODS[t.style].label})`;$('#track').append(o)});
-async function musicBuffer(){const n=Math.min(8,PICKS.length),ph=Array.from({length:n},(_,i)=>Story.stats(i+1)),tr=$('#track').value?Music.TRACKS.find(t=>t.id===$('#track').value):Music.trackFor(ph,0);
+/* the default: the frames' own pick, but only among upbeat tracks (a slow piano by default felt dull in a demo of moving footage) */
+const upbeat=ph=>{for(let k=0;k<Music.TRACKS.length;k++){const t=Music.trackFor(ph,k);if(t.bpm>=110)return t}return Music.trackFor(ph,0)};
+async function musicBuffer(){const n=Math.min(8,PICKS.length),ph=Array.from({length:n},(_,i)=>Story.stats(i+1)),tr=$('#track').value?Music.TRACKS.find(t=>t.id===$('#track').value):upbeat(ph);
   if(!MUSIC[tr.id]){busy(`Writing the music (“${tr.name}”)…`,0);const m=await Music.score(SECTIONS,{track:tr,onStep:(k,i,N)=>busy(`Writing the music (“${tr.name}”)…`,i/N)});
     const b=new AudioBuffer({length:m.L.length,numberOfChannels:2,sampleRate:Synth.SR});b.copyToChannel(m.L,0);b.copyToChannel(m.R,1);MUSIC[tr.id]=b}
   busy(null);return {buf:MUSIC[tr.id],track:tr}}
