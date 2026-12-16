@@ -85,6 +85,20 @@ Bring the archive-stories player in (copy `index.html`'s player and layouts) so 
 - `story.json` (the plan in the archive-stories format, live slides as stills) goes in the frames zip too.
 - **Speed, end to end:** the first story shows about 25 s after choosing five clips (frames + CLIP); the transcript and quotes arrive 60–80 s later and the story is remade with them. Recording runs in real time.
 
+### Phase 6: clips, not slides
+The ask behind the project, as it was meant: cut the good **clips** out of the videos and string them into a story, with their own sound. Instagram plays up to a minute of story, so 3–6 clips of 5–12 s each. No music, no voiceover, no slides; the real thing.
+
+1. **Find the stretches.** Every frame already has a score (Phase 2). For each video, slide a window of 6–10 s over it and score the stretch: the mean of its frames' scores, a heavy penalty for dark or blank frames inside it, and a bonus for sure speech (Phase 4). Choose each video's best stretch first, then, if there are only one or two videos, the next best ones that don't overlap, until there are 3–6 clips and at most 60 s.
+2. **Cut in the right places.** Never cut someone off: a clip with speech starts just before a sentence and ends just after one (Whisper's segment times). A scene cut a moment after the start or before the end moves the edge onto the cut, so no clip opens or closes on a flash of the shot next to it. The sound fades in and out over about 0.1 s, so the cuts don't click.
+3. **Play them** back to back in the phone, with their own sound and nothing else. A landscape video sits in the middle of the vertical frame on a blurred, darkened copy of itself (the same frame, not anything generated); a portrait one fills it. Optional subtitles: only words both speech models heard, at the times they were said.
+4. **Save** them as one MP4, or one MP4 per clip (each clip its own story frame). Recording runs in real time with `MediaRecorder`, as in Phase 5. Drop a clip, or nudge its start and end, before saving.
+
+Does it need AI? Choosing *where* to cut works from pixels alone (scene cuts, sharpness, light), and speech can be avoided from loudness. Choosing the *good* stretch, and cutting between sentences, uses the same on-device models as before (CLIP and Whisper). Nothing leaves the device and nothing is generated, so the promise stays the same. With `?listen=0` it runs on frames only.
+
+**Checkpoint:** five sample videos → 3–6 clips, no sentence cut in half, no flash of a neighbouring shot at an edge, saved as one MP4 and as separate MP4s that play with their own sound.
+
+**Status (16 Dec 2026): built** (`cuts.js`, the "Clips, with their own sound" section of the page; `tests/check_clips.py`). First run on five samples: 5 clips, 43 s in all, saved as one MP4 (H.264 1080×1920 + AAC, 43.2 s, 50 s to record) and as five MP4s of 7.7–11.8 s each; no page errors. That run found two bad edges (one start inside a sentence, one end just after a scene cut); clips whose edges still break either rule after snapping are now skipped. The re-check after that fix is still to run.
+
 ## Do
 - Keep it in the browser: one `index.html`, plain JS, no bundler, no server. It must run from GitHub Pages.
 - Measure speed at each phase.

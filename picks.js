@@ -91,7 +91,7 @@
     for (const p of ok) {
       const f = p.f, prev = p.clip.frames[p.fi - 1], fresh = f.cut || (prev && prev.cut);
       p.parts = { look: ml ? (f.aes - ma) / sa : .4 * (f.colour - mc) / sc, worth: ml ? 2 * (f.worth - .5) : 0, sharp: .5 * (sharpZ.get(f) || 0), cut: fresh ? .3 : 0, talk: talk(p.ci, f.t) ? .35 : 0, people: ml && f.people > .6 ? .15 : 0 };
-      p.s = Object.values(p.parts).reduce((a, b) => a + b, 0);
+      p.s = Object.values(p.parts).reduce((a, b) => a + b, 0); f.score = p.s;   // kept on the frame: cuts.js scores stretches with it
     }
     // quotas: each clip gets a share by its length, at least 1, at most about 1.5x its share
     const good = clips.map((c, ci) => ok.filter(p => p.ci === ci)), dur = clips.map((c, ci) => good[ci].length ? c.duration : 0), D = dur.reduce((a, b) => a + b, 0) || 1;

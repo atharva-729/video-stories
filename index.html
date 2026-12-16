@@ -86,6 +86,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}button:disa
 .picks figcaption{font-size:12px;line-height:1.35;color:var(--mute);margin-top:4px}.picks figcaption b{color:var(--ink);font-weight:600}
 .picks .q{display:block;color:var(--ink);font:italic 400 13px/1.35 Lora,Georgia,serif;margin-top:2px}
 .fr .n{position:absolute;right:3px;top:2px;font:700 10px Inter;color:#fff;background:var(--acc);border-radius:9px;padding:0 5px}
+.cuts{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.cuts li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;font-size:12.5px;line-height:1.4;color:var(--mute)}.cuts li.on{outline:3px solid var(--acc)}
+.cuts canvas{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px;background:#0002}.cuts b{color:var(--ink);font-weight:600}
+.cuts .q{display:block;color:var(--ink);font:italic 13px/1.35 Lora,Georgia,serif;margin-top:3px}
+.cuts .nudge{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.cuts .nudge button{min-height:30px;padding:0 9px;font-size:12px}
+.chk{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}.acts .go{background:var(--acc);border-color:var(--acc);color:#fff}
 .rs{font-size:13.5px;color:var(--mute);margin:6px 0 0}.rs:empty{display:none}
 .said{display:grid;gap:14px}.said h3{font:600 14px Inter;margin:0 0 4px}.said h3 small{font-weight:400;color:var(--mute)}
@@ -143,6 +149,14 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}button:disa
         <label class="name" for="place">Call it <i>(optional: it becomes the title)</i><input id="place" type="text" maxlength="30" placeholder="e.g. Launch day, Goa, Mira's wedding" autocomplete="off"></label>
         <p class="rs" id="storys"></p>
       </div>
+      <section id="clipsbox" hidden>
+        <h2>Clips, with their own sound</h2>
+        <p class="sub">The best stretch of each video, cut between sentences and on scene cuts, nothing added: up to a minute in all, the length of an Instagram story. Save them as one video, or one video per clip (each its own story frame).</p>
+        <div class="acts"><button type="button" class="go" id="cplay">▶ Play the clips</button><button type="button" id="csave">Save as one video</button><button type="button" id="ceach">Save each clip</button><button type="button" id="cagain" hidden>↺ Undo my changes</button></div>
+        <div class="opts"><label class="chk"><input type="checkbox" id="csubs" checked> Subtitles (only words both speech models heard)</label><label class="chk"><input type="checkbox" id="cdate" checked> The date</label></div>
+        <ol class="cuts" id="cuts"></ol>
+        <p class="rs" id="cutss"></p>
+      </section>
       <h2>The moments picked</h2>
       <p class="sub" id="picksub">Picked for how they look, how sharp they are and how different they are from each other, in the order they were filmed. Tap any frame below to add or drop it.</p>
       <div class="picks" id="picks"></div>
@@ -174,6 +188,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}button:disa
 <script src="frames.js"></script>
 <script src="picks.js"></script>
 <script src="listen.js"></script>
+<script src="cuts.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -389,10 +404,43 @@ async function perform(record){if(busyPerf){Story.stop();return}if(!STORY)return
       $('#storys').textContent=`Saved ${file.name} (${(file.size/1048576).toFixed(1)} MB${mu?`, music: “${mu.track.name}”`:''}).`}}
   catch(e){status(record?'This browser cannot record video here. Try Chrome or Edge.':'Could not play the story with sound.',true);console.warn(e)}
   finally{busyPerf=false;rec.hidden=true;$('#recb').hidden=true;btn.textContent=lab;$('#watch').disabled=$('#save').disabled=false}}
+/* ---- Phase 6: clips, with their own sound ---- */
+let CUTS=[],CUTS0='';
+const cutKey=()=>JSON.stringify(CUTS.map(k=>[k.ci,k.a,k.b]));
+const cutLen=()=>CUTS.reduce((t,k)=>t+k.b-k.a,0);
+function makeClips(){if(busyPerf)return;CUTS=Cuts.find(CLIPS);CUTS0=cutKey();window.VS_CUTS=CUTS;showClips()}
+function showClips(){const box=$('#cuts');box.innerHTML='';$('#clipsbox').hidden=!CUTS.length&&!CUTS0;$('#cagain').hidden=cutKey()===CUTS0;
+  CUTS.forEach((k,i)=>{const li=document.createElement('li'),c=k.clip,mid=(k.a+k.b)/2,f=c.frames.reduce((m,x)=>Math.abs(x.t-mid)<Math.abs(m.t-mid)?x:m,c.frames[0]),cv=mk(f.c.width,f.c.height);cv.getContext('2d').drawImage(f.c,0,0);
+    const cap=document.createElement('div'),b=document.createElement('b');b.textContent=`${i+1}. ${c.name}`;cap.append(b,document.createElement('br'),`${fmtT(k.a)}–${fmtT(k.b)} · ${(k.b-k.a).toFixed(1)} s`,document.createElement('br'),k.why.join(' · '));
+    const sd=c.speech?c.speech.segs.filter(sg=>sg.sure!==false&&sg.b>k.a&&sg.a<k.b).map(sg=>sg.text.trim()).join(' '):'';
+    if(sd){const q=document.createElement('i');q.className='q';q.textContent=`“${sd.length>140?sd.slice(0,140)+'…':sd}”`;cap.append(q)}
+    const nb=document.createElement('div');nb.className='nudge';
+    [['◀ start',-.5,0],['start ▶',.5,0],['◀ end',0,-.5],['end ▶',0,.5]].forEach(([t,da,db])=>{const bt=document.createElement('button');bt.type='button';bt.textContent=t;bt.title=`Move the ${da?'start':'end'} by half a second`;
+      bt.onclick=()=>{if(busyPerf)return;const a=Math.max(0,k.a+da),e=Math.min(c.duration,k.b+db);if(e-a<2||e-a>20)return;k.a=a;k.b=e;showClips()};nb.append(bt)});
+    const x=document.createElement('button');x.type='button';x.textContent='✕ drop';x.onclick=()=>{if(busyPerf)return;CUTS.splice(i,1);showClips()};nb.append(x);
+    li.append(cv,cap,nb);box.append(li)});
+  ['#cplay','#csave','#ceach'].forEach(s=>$(s).disabled=!CUTS.length);
+  $('#cutss').textContent=CUTS.length?`${CUTS.length} clip${CUTS.length>1?'s':''}, ${cutLen().toFixed(1)} s in all${cutLen()>60?' (over a minute: Instagram will split it)':''}.`:'No clips left: ↺ brings them back.'}
+async function playClips(mode){if(busyPerf){Story.stop();Cuts.stop();return}if(!CUTS.length)return;busyPerf=true;
+  const rec=$('#rec'),record=mode!=='play',btn={play:$('#cplay'),one:$('#csave'),each:$('#ceach')}[mode],lab=btn.textContent,ids=['#cplay','#csave','#ceach','#watch','#save'];
+  try{rec.hidden=false;$('#recb').hidden=!record;btn.textContent='■ Stop';ids.forEach(s=>{if($(s)!==btn)$(s).disabled=true});
+    const lis=$$('#cuts li'),name=($('#place').value.trim()||'clips').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'clips';
+    const mark=i=>lis.forEach((l,j)=>l.classList.toggle('on',j===i));
+    const files=await Cuts.play({canvas:rec,cuts:CUTS,record,each:mode==='each',subs:$('#csubs').checked,name,label:k=>$('#cdate').checked?dateLabel(k.clip.date):'',
+      onclip:i=>{if(mode!=='each')mark(i)},
+      onp:(t,n,i)=>{if(mode==='each')mark(i);if(record)$('#recb').textContent=`● Recording${mode==='each'?` clip ${i+1} of ${CUTS.length}:`:''} ${Math.round(t)} / ${Math.round(n)} s`}});
+    window.VS_CLIPFILES=files;
+    for(const f of files){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);await new Promise(r=>setTimeout(r,500))}
+    if(files.length)$('#cutss').textContent=`Saved ${files.map(f=>`${f.name} (${(f.size/1048576).toFixed(1)} MB)`).join(', ')}.`+(files.length>1?' If the browser asks, let it download several files.':'')}
+  catch(e){status(record?'This browser cannot record video here. Try Chrome or Edge.':'Could not play the clips.',true);console.warn(e)}
+  finally{busyPerf=false;rec.hidden=true;$('#recb').hidden=true;btn.textContent=lab;ids.forEach(s=>$(s).disabled=false);$$('#cuts li').forEach(l=>l.classList.remove('on'))}}
+$('#cplay').addEventListener('click',()=>playClips('play'));$('#csave').addEventListener('click',()=>playClips('one'));$('#ceach').addEventListener('click',()=>playClips('each'));
+$('#cagain').addEventListener('click',()=>{if(!busyPerf)makeClips()});
+document.addEventListener('vs:picks',makeClips);document.addEventListener('vs:heard',makeClips);
 $('#watch').addEventListener('click',()=>perform(false));$('#save').addEventListener('click',()=>perform(true));
 Story.wire();
 
-window.VS={clips:()=>CLIPS,picks:()=>PICKS,readAll,loadSample,frameFiles,fullPicks,story:()=>STORY,makeStory};
+window.VS={cuts:()=>CUTS,makeClips,playClips,clips:()=>CLIPS,picks:()=>PICKS,readAll,loadSample,frameFiles,fullPicks,story:()=>STORY,makeStory};
 }
 </script>
 </body>
