@@ -17,12 +17,16 @@
   const mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) ** 2))) || 1 };
   const soft = (yes, no) => { const z = [...yes, ...no], m = Math.max(...z), e = z.map(v => Math.exp(v - m)), s = e.reduce((a, b) => a + b, 0); return e.slice(0, yes.length).reduce((a, b) => a + b, 0) / s };
 
+  let onload = () => {};
   async function pool(n) {
     if (POOL && POOL.length >= n) return POOL;
     if (POOL) POOL.forEach(w => w.terminate());
     [TEXT, HEAD] = await Promise.all(['ml/clip-text.json', 'ml/aesthetic-head.json'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json() })));
-    const ws = Array.from({ length: n }, () => new Worker('ml/ml-worker.js', { type: 'module' }));
-    await Promise.all(ws.map(w => new Promise((ok, no) => { w.onmessage = e => { if (e.data.type === 'ready') { DEVICE = e.data.device; ok() } else if (e.data.type === 'error') no(new Error(e.data.err)) }; w.postMessage({ type: 'init', device: 'wasm' }) })));
+    const ws = [], start = () => { const w = new Worker('ml/ml-worker.js', { type: 'module' }); ws.push(w); return new Promise((ok, no) => { w.onmessage = e => { if (e.data.type === 'ready') { DEVICE = e.data.device; ok() } else if (e.data.type === 'error') no(new Error(e.data.err)); else if (e.data.type === 'progress') onload(e.data) }; w.postMessage({ type: 'init', device: 'wasm' }) }) };
+    // one copy first: on a fresh browser it downloads the model (~89 MB) into the browser's cache; the others then load
+    // from that cache instead of each downloading the same file at once (six copies = ~530 MB, which looked like a hang)
+    await start();
+    await Promise.all(Array.from({ length: n - 1 }, start));
     return POOL = ws;
   }
   function tag(f) {
@@ -52,6 +56,7 @@
     if (!jobs.length) { share(); return { ms: 0, n: 0 } }
     const n = Math.min(workers(), jobs.length);
     onp(0, jobs.length, 'load');
+    onload = d => onp(Math.round(d.f * 100), 100, 'load');   // the bar follows the download
     const ws = await pool(n), tl = performance.now();
     let i = 0, done = 0;
     await Promise.all(ws.map(w => (async () => {

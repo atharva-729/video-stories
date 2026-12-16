@@ -14,11 +14,14 @@ env.backends.onnx.wasm.wasmPaths = { mjs: V + 'ort-wasm-simd-threaded.jsep.mjs',
 let vision = null, processor = null, device = 'wasm';
 const norm = v => { let s = 0; for (const x of v) s += x * x; s = Math.sqrt(s) || 1; return Float32Array.from(v, x => x / s) };
 
+// download progress, summed over the files (the first copy downloads; the others read the browser's cache)
+const seen = {};
+const prog = p => { if (p.status === 'progress' && p.total) { seen[p.file] = [p.loaded, p.total]; const v = Object.values(seen), l = v.reduce((a, b) => a + b[0], 0), t = v.reduce((a, b) => a + b[1], 0); self.postMessage({ type: 'progress', f: l / t, mb: t / 1e6 }) } };
 async function loadVision(want) {
   const tries = want === 'wasm' ? ['wasm'] : (self.navigator?.gpu ? ['webgpu', 'wasm'] : ['wasm']);
   let last;
   for (const d of tries) {
-    try { vision = await CLIPVisionModelWithProjection.from_pretrained(MODEL, { device: d, dtype: 'q8' }); device = d; break }
+    try { vision = await CLIPVisionModelWithProjection.from_pretrained(MODEL, { device: d, dtype: 'q8', progress_callback: prog }); device = d; break }
     catch (e) { last = e }
   }
   if (!vision) throw last;
